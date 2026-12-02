@@ -1,0 +1,16 @@
+# Changelog
+
+All notable changes to this project are documented here. The format is based on
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+## [Unreleased]
+
+### Added
+
+- First version of the SiL Lausanne external integration.
+- One "Compteur SiL Lausanne" device exposing grid consumption and feed-in
+  indexes, per-tariff HP/HC indexes, and a cumulative cost in CHF.
+- Daily polling of the SiL "Ma consommation" Cube.js backend, with gap-safe
+  cumulative accumulation and persistent state under `/data`.
+- "Test the SiL connection" and "Import the full history (backfill)" actions.
+- Bilingual (English/French) manifest and user documentation.

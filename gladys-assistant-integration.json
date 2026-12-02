@@ -1,0 +1,164 @@
+{
+  "manifest_version": 1,
+  "type": "device",
+  "name": "SiL Lausanne",
+  "description": {
+    "en": "Track your SiL Lausanne smart electricity meter: grid consumption, solar feed-in and cost.",
+    "fr": "Suivez votre compteur intelligent SiL Lausanne : consommation réseau, injection solaire et coût."
+  },
+  "version": "1.0.0",
+  "docker_image": "ghcr.io/sylvainpelissier/gladys-sil-lausanne:1.0.0",
+  "gladys_version": ">=5.1.0",
+  "cover_image": "https://raw.githubusercontent.com/GladysAssistant/integration-template-js/master/cover.png",
+  "categories": ["energy"],
+  "transports": ["cloud"],
+  "config_schema": [
+    {
+      "key": "intro",
+      "type": "section",
+      "label": { "en": "SiL Lausanne account", "fr": "Compte SiL Lausanne" },
+      "description": {
+        "en": "This integration reads your consumption from the SiL \"Ma consommation\" portal (data available at D+1). Paste the browser Cookie of an authenticated session, and fill in your tariff to compute the cost.",
+        "fr": "Cette intégration lit votre consommation depuis le portail SiL « Ma consommation » (données disponibles à J+1). Collez le Cookie d'une session authentifiée du navigateur, et renseignez votre tarif pour calculer le coût."
+      },
+      "links": [
+        {
+          "url": "https://www.lausanne.ch/vie-pratique/energies-et-eau/services-industriels/particuliers/mon-compte/Ma-consommation.html",
+          "label": {
+            "en": "SiL \"Ma consommation\" portal",
+            "fr": "Portail SiL « Ma consommation »"
+          }
+        }
+      ]
+    },
+    {
+      "key": "cookie",
+      "type": "text",
+      "label": { "en": "Session cookie", "fr": "Cookie de session" },
+      "description": {
+        "en": "The full Cookie header of an authenticated session (DevTools -> Network -> a diamond-smart-data request -> Copy -> request headers). It expires after a few days: refresh it when the integration reports an expired session.",
+        "fr": "L'en-tête Cookie complet d'une session authentifiée (DevTools -> Réseau -> une requête diamond-smart-data -> Copier -> en-têtes de requête). Il expire après quelques jours : réactualisez-le quand l'intégration signale une session expirée."
+      },
+      "placeholder": {
+        "en": "cc_cookie=...; MRHSession=...; SESSIONID=...",
+        "fr": "cc_cookie=...; MRHSession=...; SESSIONID=..."
+      },
+      "required": true
+    },
+    {
+      "key": "meter_id",
+      "type": "text",
+      "label": { "en": "Meter device id", "fr": "Identifiant du compteur" },
+      "description": {
+        "en": "The deviceId shown in the portal (NeoCharts config). Used as the stable device identifier.",
+        "fr": "Le deviceId affiché dans le portail (config NeoCharts). Sert d'identifiant stable de l'appareil."
+      },
+      "placeholder": { "en": "e.g. 1067459", "fr": "ex. 1067459" },
+      "required": true,
+      "default": "1067459"
+    },
+    {
+      "key": "register_numbers",
+      "type": "text",
+      "label": { "en": "Logical register numbers", "fr": "Numéros de registres logiques" },
+      "description": {
+        "en": "Comma-separated logicalRegisterNumber list from the portal.",
+        "fr": "Liste logicalRegisterNumber du portail, séparée par des virgules."
+      },
+      "placeholder": {
+        "en": "1529542,1529543,1529544,1529545",
+        "fr": "1529542,1529543,1529544,1529545"
+      },
+      "required": true,
+      "default": "1529542,1529543,1529544,1529545"
+    },
+    {
+      "key": "price_hp",
+      "type": "number",
+      "label": { "en": "Peak-hours price (CHF/kWh)", "fr": "Prix heures pleines (CHF/kWh)" },
+      "description": {
+        "en": "All-in price of one kWh during peak hours (from your SiL bill: energy + grid + taxes).",
+        "fr": "Prix tout compris d'un kWh en heures pleines (depuis votre facture SiL : énergie + acheminement + taxes)."
+      },
+      "placeholder": { "en": "e.g. 0.32", "fr": "ex. 0.32" },
+      "required": true,
+      "default": 0.32,
+      "min": 0,
+      "max": 5
+    },
+    {
+      "key": "price_hc",
+      "type": "number",
+      "label": { "en": "Off-peak price (CHF/kWh)", "fr": "Prix heures creuses (CHF/kWh)" },
+      "description": {
+        "en": "All-in price of one kWh during off-peak hours.",
+        "fr": "Prix tout compris d'un kWh en heures creuses."
+      },
+      "placeholder": { "en": "e.g. 0.22", "fr": "ex. 0.22" },
+      "required": true,
+      "default": 0.22,
+      "min": 0,
+      "max": 5
+    },
+    {
+      "key": "price_injection",
+      "type": "number",
+      "label": {
+        "en": "Feed-in buy-back price (CHF/kWh)",
+        "fr": "Prix de rachat injection (CHF/kWh)"
+      },
+      "description": {
+        "en": "Price SiL pays for each kWh you feed back into the grid (refoulement). It is subtracted from the cost.",
+        "fr": "Prix payé par les SiL pour chaque kWh réinjecté dans le réseau (refoulement). Il est déduit du coût."
+      },
+      "placeholder": { "en": "e.g. 0.12", "fr": "ex. 0.12" },
+      "required": false,
+      "default": 0,
+      "min": 0,
+      "max": 5
+    },
+    {
+      "key": "history_start",
+      "type": "text",
+      "label": {
+        "en": "History start date (YYYY-MM-DD)",
+        "fr": "Date de début d'historique (AAAA-MM-JJ)"
+      },
+      "description": {
+        "en": "Earliest day to import on the first backfill. Leave empty to start ~13 months back (the portal keeps limited history).",
+        "fr": "Jour le plus ancien à importer lors du premier backfill. Laissez vide pour démarrer ~13 mois en arrière (le portail garde un historique limité)."
+      },
+      "placeholder": { "en": "e.g. 2026-06-01", "fr": "ex. 2026-06-01" },
+      "required": false,
+      "default": ""
+    },
+    {
+      "key": "poll_frequency",
+      "type": "number",
+      "label": { "en": "Refresh interval (s)", "fr": "Intervalle de rafraîchissement (s)" },
+      "description": {
+        "en": "How often the portal is polled, in seconds. Data is daily, so one hour is plenty (one minute minimum).",
+        "fr": "Fréquence d'interrogation du portail, en secondes. Les données sont journalières, une heure suffit largement (une minute minimum)."
+      },
+      "required": false,
+      "default": 3600,
+      "min": 60,
+      "max": 3600
+    }
+  ],
+  "actions": [
+    {
+      "key": "test_connection",
+      "label": { "en": "Test the SiL connection", "fr": "Tester la connexion SiL" },
+      "timeout_seconds": 30
+    },
+    {
+      "key": "import_history",
+      "label": {
+        "en": "Import the full history (backfill)",
+        "fr": "Importer tout l'historique (backfill)"
+      },
+      "timeout_seconds": 120
+    }
+  ]
+}
