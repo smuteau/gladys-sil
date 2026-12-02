@@ -27,9 +27,9 @@ injection solaire (refoulement) et **coût cumulé** en CHF.
 2. **Tarifs.** Renseignez le prix tout compris du kWh en **heures pleines** et
    en **heures creuses** (depuis votre facture SiL : énergie + acheminement +
    taxes), et éventuellement le **prix de rachat** de l'injection.
-3. L'`Identifiant du compteur` et les `Numéros de registres logiques` sont
-   pré-remplis avec des valeurs d'exemple : remplacez-les par les vôtres
-   (visibles dans la config NeoCharts de la page, ou dans la requête réseau).
+3. Renseignez votre `Identifiant du compteur` et vos `Numéros de registres
+logiques` (visibles dans la config NeoCharts de la page, ou dans la requête
+   réseau).
 4. Cliquez sur **Tester la connexion SiL** pour vérifier, puis sur **Importer
    tout l'historique** pour remplir le passé disponible.
 

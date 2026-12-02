@@ -87,9 +87,8 @@
         "en": "The deviceId shown in the portal (NeoCharts config). Used as the stable device identifier.",
         "fr": "Le deviceId affiché dans le portail (config NeoCharts). Sert d'identifiant stable de l'appareil."
       },
-      "placeholder": { "en": "e.g. 1067459", "fr": "ex. 1067459" },
-      "required": true,
-      "default": "1067459"
+      "placeholder": { "en": "e.g. 1234567", "fr": "ex. 1234567" },
+      "required": true
     },
     {
       "key": "register_numbers",
@@ -100,11 +99,10 @@
         "fr": "Liste logicalRegisterNumber du portail, séparée par des virgules."
       },
       "placeholder": {
-        "en": "1529542,1529543,1529544,1529545",
-        "fr": "1529542,1529543,1529544,1529545"
+        "en": "1234501,1234502,1234503,1234504",
+        "fr": "1234501,1234502,1234503,1234504"
       },
-      "required": true,
-      "default": "1529542,1529543,1529544,1529545"
+      "required": true
     },
     {
       "key": "price_hp",

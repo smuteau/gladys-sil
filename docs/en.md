@@ -25,9 +25,8 @@ cost** in CHF.
 2. **Tariff.** Enter the all-in price of one kWh for **peak hours** and
    **off-peak hours** (from your SiL bill: energy + grid + taxes), and
    optionally the feed-in **buy-back price**.
-3. The `Meter device id` and `Logical register numbers` are pre-filled with
-   example values: replace them with yours (visible in the page's NeoCharts
-   config or in the network request).
+3. Enter your `Meter device id` and `Logical register numbers` (visible in
+   the page's NeoCharts config or in the network request).
 4. Click **Test the SiL connection**, then **Import the full history
    (backfill)** to load the available past.
 
