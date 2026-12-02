@@ -23,7 +23,7 @@ import {
 } from '@gladysassistant/integration-sdk';
 import { SilAuthError, SilCredentialsError } from '../sil.js';
 import { hasCredentials, silSession } from '../auth.js';
-import { accumulate, addDays, zeroTotals } from '../energy.js';
+import { accumulate, addDays, firstAvailableDay, zeroTotals } from '../energy.js';
 import { loadState, saveState, emptyState } from '../state.js';
 
 const DEVICE_TYPE = 'meter';
@@ -104,29 +104,37 @@ export function recordsToBatches(ids, records) {
  * @param {object} gladys SDK instance
  * @param {object} config normalized config
  * @param {{ fullBackfill?: boolean }} [options]
- * @returns {Promise<{ daysImported: number, lastDay: string|null, totals: object }>}
+ * @returns {Promise<{ daysImported: number, firstDay?: string, lastDay: string|null,
+ *   totals: object, portalDays: number }>} portalDays: days the portal returned
  */
 export async function syncMeter(gladys, config, { fullBackfill = false } = {}) {
   const ids = gladys.externalIds(DEVICE_TYPE, config.meter_id);
 
   // Where do we resume from, and with which running totals?
   const state = fullBackfill ? emptyState() : await loadState();
+  const fromScratch = fullBackfill || !state.lastDay;
   const defaultStart = addDays(todayUtc(), -DEFAULT_BACKFILL_DAYS);
-  let fromDay;
-  if (fullBackfill || !state.lastDay) {
-    fromDay = config.history_start || defaultStart;
-  } else {
-    fromDay = addDays(state.lastDay, 1);
-  }
+  const requestFrom = fromScratch
+    ? config.history_start || defaultStart
+    : addDays(state.lastDay, 1);
   const endDay = addDays(todayUtc(), -1); // yesterday: today is not available yet
+  const unchanged = { daysImported: 0, lastDay: state.lastDay, totals: state.totals };
 
-  if (fromDay > endDay) {
+  if (requestFrom > endDay) {
     logger.debug(`Already up to date (last day ${state.lastDay})`);
-    return { daysImported: 0, lastDay: state.lastDay, totals: state.totals };
+    return { ...unchanged, portalDays: 0 };
   }
 
-  const dailyMap = await silSession.fetchDaily(config, fromDay, endDay);
-  const startTotals = fullBackfill ? zeroTotals() : state.totals;
+  const dailyMap = await silSession.fetchDaily(config, requestFrom, endDay);
+  // From scratch, start at the portal's first day: the days before it are
+  // simply not in its history. When resuming, the next day must be there (the
+  // gap rule of accumulate), or a not-yet-available day would be skipped.
+  const fromDay = fromScratch ? firstAvailableDay(dailyMap, requestFrom) : requestFrom;
+  if (fromDay === null) {
+    logger.info(`The portal returned no data between ${requestFrom} and ${endDay}`);
+    return { ...unchanged, portalDays: 0 };
+  }
+  const startTotals = fromScratch ? zeroTotals() : state.totals;
   const { records, lastDay, totals } = accumulate(
     dailyMap,
     fromDay,
@@ -135,8 +143,11 @@ export async function syncMeter(gladys, config, { fullBackfill = false } = {}) {
   );
 
   if (records.length === 0) {
-    logger.debug(`No new day available between ${fromDay} and ${endDay}`);
-    return { daysImported: 0, lastDay: state.lastDay, totals: state.totals };
+    logger.debug(`No new day available between ${requestFrom} and ${endDay}`);
+    return { ...unchanged, portalDays: dailyMap.size };
+  }
+  if (fromScratch && fromDay > requestFrom) {
+    logger.info(`Portal history starts on ${fromDay} (requested ${requestFrom})`);
   }
 
   for (const batch of recordsToBatches(ids, records)) {
@@ -144,8 +155,14 @@ export async function syncMeter(gladys, config, { fullBackfill = false } = {}) {
   }
   await saveState({ lastDay, totals }, undefined);
 
-  logger.info(`Imported ${records.length} day(s), up to ${lastDay}`);
-  return { daysImported: records.length, lastDay, totals };
+  logger.info(`Imported ${records.length} day(s), ${fromDay} to ${lastDay}`);
+  return {
+    daysImported: records.length,
+    firstDay: fromDay,
+    lastDay,
+    totals,
+    portalDays: dailyMap.size,
+  };
 }
 
 /** User-facing hint for a login / session error, depending on the auth mode. */
@@ -277,10 +294,18 @@ export const meter = {
 
     async import_history(gladys, { config }) {
       try {
-        const { daysImported, lastDay } = await syncMeter(gladys, config, { fullBackfill: true });
+        const { daysImported, firstDay, lastDay, portalDays } = await syncMeter(gladys, config, {
+          fullBackfill: true,
+        });
+        if (portalDays === 0) {
+          return {
+            en: 'The portal returned no data for this period. Check the meter id, the register numbers and, with several contracts, the contract reference.',
+            fr: "Le portail n'a renvoye aucune donnee pour cette periode. Verifiez l'identifiant du compteur, les numeros de registres et, avec plusieurs contrats, la reference du contrat.",
+          };
+        }
         return {
-          en: `History imported: ${daysImported} day(s), up to ${lastDay ?? 'n/a'}.`,
-          fr: `Historique importe : ${daysImported} jour(s), jusqu'au ${lastDay ?? 'n/a'}.`,
+          en: `History imported: ${daysImported} day(s), ${firstDay ?? 'n/a'} to ${lastDay ?? 'n/a'}.`,
+          fr: `Historique importe : ${daysImported} jour(s), du ${firstDay ?? 'n/a'} au ${lastDay ?? 'n/a'}.`,
         };
       } catch (err) {
         if (err instanceof SilAuthError) {

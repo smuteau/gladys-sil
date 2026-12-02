@@ -40,6 +40,25 @@ const round3 = (value) => Math.round(value * 1000) / 1000;
 const round2 = (value) => Math.round(value * 100) / 100;
 
 /**
+ * Earliest day of the map on or after `fromDay`, or null when there is none.
+ * A from-scratch import starts there: the portal keeps a limited history (and a
+ * meter may be newer than the requested start), so the first requested days
+ * are often missing without being a gap.
+ * @param {Map<string, unknown>} dailyMap keyed by YYYY-MM-DD
+ * @param {string} fromDay YYYY-MM-DD
+ * @returns {string|null}
+ */
+export function firstAvailableDay(dailyMap, fromDay) {
+  let first = null;
+  for (const day of dailyMap.keys()) {
+    if (day >= fromDay && (first === null || day < first)) {
+      first = day;
+    }
+  }
+  return first;
+}
+
+/**
  * Accumulate the per-day energies into dated cumulative records, starting at
  * `fromDay`. Processing stops at the first MISSING day (a gap): a day that is
  * not available yet must not be skipped, or its energy would be lost forever.

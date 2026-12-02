@@ -1,6 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { accumulate, addDays, dayToTimestamp, zeroTotals } from '../src/energy.js';
+import {
+  accumulate,
+  addDays,
+  dayToTimestamp,
+  firstAvailableDay,
+  zeroTotals,
+} from '../src/energy.js';
 
 const prices = { hp: 0.3, hc: 0.2, injection: 0.1 };
 
@@ -67,4 +73,16 @@ test('accumulate from an empty range yields nothing', () => {
   const { records, lastDay } = accumulate(new Map(), '2026-11-07', zeroTotals(), prices);
   assert.equal(records.length, 0);
   assert.equal(lastDay, null);
+});
+
+test('firstAvailableDay finds where the portal history starts', () => {
+  const daily = new Map([
+    ['2026-11-09', { hp: 1, hc: 0, prod: 0 }],
+    ['2026-11-08', { hp: 1, hc: 0, prod: 0 }],
+    ['2026-10-01', { hp: 1, hc: 0, prod: 0 }],
+  ]);
+  assert.equal(firstAvailableDay(daily, '2025-11-01'), '2026-10-01');
+  assert.equal(firstAvailableDay(daily, '2026-10-02'), '2026-11-08');
+  assert.equal(firstAvailableDay(daily, '2026-12-01'), null);
+  assert.equal(firstAvailableDay(new Map(), '2026-01-01'), null);
 });

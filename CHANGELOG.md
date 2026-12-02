@@ -18,3 +18,9 @@ All notable changes to this project are documented here. The format is based on
   logs in again when the session expires; optional contract reference for
   accounts holding several SiL contracts. The pasted session cookie remains as
   an optional fallback.
+
+### Fixed
+
+- A from-scratch import (backfill or first poll) now starts at the first day
+  the portal returns, instead of importing nothing when the portal history is
+  shorter than the requested start; an empty portal answer is reported as such.
