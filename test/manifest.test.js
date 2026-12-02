@@ -45,6 +45,36 @@ test('config_schema keys and defaults agree with DEFAULT_CONFIG', () => {
   }
 });
 
+// Field rules enforced by Gladys when installing the integration (a manifest
+// breaking them is rejected as invalid).
+const FIELD_TYPES = new Set([
+  'string',
+  'number',
+  'boolean',
+  'select',
+  'multi_select',
+  'secret',
+  'oauth2',
+  'account_link',
+  'section',
+]);
+const PLACEHOLDER_TYPES = new Set(['string', 'number', 'secret']);
+
+test('config_schema fields use types and attributes Gladys accepts', () => {
+  for (const [index, field] of (manifest.config_schema ?? []).entries()) {
+    const where = `config_schema[${index}] (${field.key})`;
+    assert.ok(FIELD_TYPES.has(field.type), `${where}: unknown type ${field.type}`);
+    if ('placeholder' in field) {
+      assert.ok(PLACEHOLDER_TYPES.has(field.type), `${where}: placeholder not allowed`);
+    }
+    if (field.type === 'section') {
+      for (const key of ['required', 'default', 'placeholder']) {
+        assert.ok(!(key in field), `${where}: ${key} not allowed on a section`);
+      }
+    }
+  }
+});
+
 test('manifest and package versions agree', () => {
   assert.equal(manifest.version, pkg.version);
   assert.ok(manifest.docker_image.endsWith(`:${manifest.version}`));

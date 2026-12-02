@@ -33,7 +33,7 @@
     },
     {
       "key": "email",
-      "type": "text",
+      "type": "string",
       "label": { "en": "Account email", "fr": "Email du compte" },
       "description": {
         "en": "The email you use to log in to your lausanne.ch account.",
@@ -55,7 +55,7 @@
     },
     {
       "key": "contract_ref",
-      "type": "text",
+      "type": "string",
       "label": { "en": "Contract reference (optional)", "fr": "Référence du contrat (optionnel)" },
       "description": {
         "en": "If your account holds several SiL contracts, the reference of the one with this meter (shown in the contract selector at the top of the portal). Leave empty to use your default contract.",
@@ -67,7 +67,7 @@
     },
     {
       "key": "cookie",
-      "type": "text",
+      "type": "secret",
       "label": { "en": "Session cookie (optional)", "fr": "Cookie de session (optionnel)" },
       "description": {
         "en": "Only if you do not want to store your password: the full Cookie header of an authenticated session (DevTools -> Network -> a diamond-smart-data request -> Copy -> request headers). It expires after a few days. Ignored when an email and password are set.",
@@ -81,7 +81,7 @@
     },
     {
       "key": "meter_id",
-      "type": "text",
+      "type": "string",
       "label": { "en": "Meter device id", "fr": "Identifiant du compteur" },
       "description": {
         "en": "The deviceId shown in the portal (NeoCharts config). Used as the stable device identifier.",
@@ -93,7 +93,7 @@
     },
     {
       "key": "register_numbers",
-      "type": "text",
+      "type": "string",
       "label": { "en": "Logical register numbers", "fr": "Numéros de registres logiques" },
       "description": {
         "en": "Comma-separated logicalRegisterNumber list from the portal.",
@@ -153,7 +153,7 @@
     },
     {
       "key": "history_start",
-      "type": "text",
+      "type": "string",
       "label": {
         "en": "History start date (YYYY-MM-DD)",
         "fr": "Date de début d'historique (AAAA-MM-JJ)"
