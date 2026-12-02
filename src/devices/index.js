@@ -12,8 +12,15 @@ import { meter } from './meter.js';
 
 export const DEVICE_BLUEPRINTS = [meter];
 
-/** Discovery payload for Gladys (all devices). */
+/**
+ * Discovery payload for Gladys (all devices). Without a meter id (not
+ * configured, not read from the portal yet), nothing is proposed: its external
+ * id would be incomplete, and external ids are forever.
+ */
 export function buildDiscoveredDevices(gladys, config) {
+  if (!config.meter_id) {
+    return [];
+  }
   return DEVICE_BLUEPRINTS.map((bp) => bp.buildDevice(gladys, config));
 }
 

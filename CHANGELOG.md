@@ -7,20 +7,19 @@ All notable changes to this project are documented here. The format is based on
 
 ### Added
 
-- First version of the SiL Lausanne external integration.
-- One "Compteur SiL Lausanne" device exposing grid consumption and feed-in
-  indexes, per-tariff HP/HC indexes, and a cumulative cost in CHF.
-- Daily polling of the SiL "Ma consommation" Cube.js backend, with gap-safe
-  cumulative accumulation and persistent state under `/data`.
-- "Test the SiL connection" and "Import the full history (backfill)" actions.
+- First version of the SiL Lausanne external integration: one "Compteur SiL
+  Lausanne" device reading the smart meter from the "Ma consommation" portal.
+- Grid consumption (HP + HC) per half-hour on an
+  `energy-sensor / thirty-minutes-consumption` feature, from the portal's
+  15-minute readings. Gladys prices it with the energy contract attached to
+  the meter (HP/HC hours included). Requires Gladys >= 5.2.0.
+- Feed-in index (`grid-sensor / output-index`), published for complete days
+  only; the newest portal day, often partial, is re-published until complete.
+- Email + password login, with a new login when the session expires and the
+  portal's reason when it refuses the credentials; optional contract
+  reference for accounts holding several SiL contracts; a pasted session
+  cookie as a fallback.
+- Meter id and logical register numbers read from the portal when left empty.
+- "Test the SiL connection" (newest day over the last 30 days) and "Import the
+  full history" actions; a long import goes on in the background.
 - Bilingual (English/French) manifest and user documentation.
-- Email + password login: the integration logs in to the portal by itself and
-  logs in again when the session expires; optional contract reference for
-  accounts holding several SiL contracts. The pasted session cookie remains as
-  an optional fallback.
-
-### Fixed
-
-- A from-scratch import (backfill or first poll) now starts at the first day
-  the portal returns, instead of importing nothing when the portal history is
-  shorter than the requested start; an empty portal answer is reported as such.

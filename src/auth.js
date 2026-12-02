@@ -23,7 +23,15 @@
 // -----------------------------------------------------------------------------
 
 import { createLogger } from '@gladysassistant/integration-sdk';
-import { fetchDaily, SilAuthError, SilCredentialsError, SIL_BASE, USER_AGENT } from './sil.js';
+import {
+  fetchDaily,
+  fetchMeterIdentity,
+  fetchQuarterHours,
+  SilAuthError,
+  SilCredentialsError,
+  SIL_BASE,
+  USER_AGENT,
+} from './sil.js';
 
 const logger = createLogger({ name: 'auth' });
 
@@ -171,6 +179,20 @@ export function pickContractPath(profiles) {
 }
 
 /**
+ * The messages of a rejected login answer
+ * (`{"feedback":{"heading":"...","messages":[{"message":"..."}]}}`).
+ * @returns {string} the joined messages (or the heading), '' when none
+ */
+export function portalFeedback(answer) {
+  const feedback = answer?.feedback;
+  const messages = (Array.isArray(feedback?.messages) ? feedback.messages : [])
+    .map((m) => (typeof m?.message === 'string' ? m.message.trim() : ''))
+    .filter(Boolean);
+  const text = messages.length > 0 ? messages.join(' ') : String(feedback?.heading ?? '').trim();
+  return text.slice(0, 200);
+}
+
+/**
  * Log in with the account email and password.
  * @param {{ email: string, password: string, contract_ref?: string }} credentials
  * @param {typeof fetch} [fetchImpl]
@@ -210,14 +232,20 @@ export async function login({ email, password, contract_ref = '' }, fetchImpl = 
   if (confirm.status >= 500) {
     throw new Error(`SiL login HTTP ${confirm.status}`);
   }
-  let next;
+  let answer;
   try {
-    next = JSON.parse(confirm.text)?.['redirect-to'];
+    answer = JSON.parse(confirm.text);
   } catch {
-    next = undefined;
+    answer = undefined;
   }
+  const next = answer?.['redirect-to'];
   if (typeof next !== 'string' || !next) {
-    throw new SilCredentialsError(`Login rejected (HTTP ${confirm.status}) - check email/password`);
+    // The portal's own reason ("Vos identifiants sont incorrects.", a locked
+    // account...): a fixed text of the portal, never the submitted values.
+    const reason = portalFeedback(answer);
+    throw new SilCredentialsError(
+      `Login rejected (HTTP ${confirm.status})${reason ? `: ${reason}` : ''} - check email/password`,
+    );
   }
 
   // 4. Terms check -> auto_login form carrying the one-time F5 token.
@@ -274,6 +302,8 @@ export function createSession({
   fetchImpl = globalThis.fetch,
   loginImpl = login,
   fetchDailyImpl = fetchDaily,
+  fetchQuarterHoursImpl = fetchQuarterHours,
+  fetchMeterIdentityImpl = fetchMeterIdentity,
 } = {}) {
   let cookie = null;
   let cookieFor = null; // credentials the cookie belongs to
@@ -304,31 +334,45 @@ export function createSession({
     }
   }
 
+  /**
+   * Run `request(configWithCookie)` with a valid session: logs in when needed
+   * and once more when the portal answers "session expired".
+   */
+  async function withSession(config, request, { force = false } = {}) {
+    if (!hasCredentials(config)) {
+      return request(config);
+    }
+    const reused = cookie !== null && cookieFor === keyOf(config);
+    const current = reused ? cookie : await freshCookie(config, force);
+    try {
+      return await request({ ...config, cookie: current });
+    } catch (err) {
+      // A just-obtained session that is refused is not retried (no loop).
+      if (!(err instanceof SilAuthError) || !reused) {
+        throw err;
+      }
+      logger.info('SiL session expired, logging in again');
+      const renewed = await freshCookie(config, force);
+      return request({ ...config, cookie: renewed });
+    }
+  }
+
   return {
+    withSession,
     /**
      * fetchDaily() with automatic login.
-     * @param {object} config normalized config
-     * @param {string} startDate YYYY-MM-DD
-     * @param {string} endDate YYYY-MM-DD
      * @param {{ force?: boolean }} [options] force: retry rejected credentials
      */
-    async fetchDaily(config, startDate, endDate, { force = false } = {}) {
-      if (!hasCredentials(config)) {
-        return fetchDailyImpl(config, startDate, endDate);
-      }
-      const reused = cookie !== null && cookieFor === keyOf(config);
-      const current = reused ? cookie : await freshCookie(config, force);
-      try {
-        return await fetchDailyImpl({ ...config, cookie: current }, startDate, endDate);
-      } catch (err) {
-        // A just-obtained session that is refused is not retried (no loop).
-        if (!(err instanceof SilAuthError) || !reused) {
-          throw err;
-        }
-        logger.info('SiL session expired, logging in again');
-        const renewed = await freshCookie(config, force);
-        return fetchDailyImpl({ ...config, cookie: renewed }, startDate, endDate);
-      }
+    fetchDaily(config, startDate, endDate, options) {
+      return withSession(config, (c) => fetchDailyImpl(c, startDate, endDate), options);
+    },
+    /** fetchQuarterHours() with automatic login. */
+    fetchQuarterHours(config, startDate, endDate, options) {
+      return withSession(config, (c) => fetchQuarterHoursImpl(c, startDate, endDate), options);
+    },
+    /** fetchMeterIdentity() with automatic login. */
+    fetchMeterIdentity(config, options) {
+      return withSession(config, (c) => fetchMeterIdentityImpl(c), options);
     },
   };
 }

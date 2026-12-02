@@ -8,15 +8,18 @@
 //   - GLADYS_HOST_API_URL         (host API URL)
 //   - GLADYS_INTEGRATION_TOKEN    (integration-scoped JWT)
 //   - GLADYS_INTEGRATION_SELECTOR (integration identifier)
-// The SDK reads them automatically: `new GladysIntegration()` is enough.
+// The SDK reads them automatically (only the request timeout is set below).
 // -----------------------------------------------------------------------------
 
 import { GladysIntegration, logger } from '@gladysassistant/integration-sdk';
 import { normalizeConfig } from './src/config.js';
 import { hasCredentials } from './src/auth.js';
+import { completeMeterIdentity } from './src/identity.js';
 import { DEVICE_BLUEPRINTS, buildDiscoveredDevices, createPoller } from './src/devices/index.js';
 
-const gladys = new GladysIntegration();
+// 60 s per host API request (SDK default 15 s): a consumption batch makes the
+// core store the slots and queue their cost recalculation.
+const gladys = new GladysIntegration({ requestTimeout: 60_000 });
 
 // Current configuration (hot-reloaded via onConfigUpdated).
 let config = normalizeConfig();
@@ -24,6 +27,10 @@ let config = normalizeConfig();
 // --- Discovery: Gladys asks for the list of devices --------------------------
 gladys.onScanRequest(async () => {
   logger.info('onScanRequest -> publishing discovered devices');
+  // A scan is also the user's way to retry reading the meter from the portal.
+  if (!config.meter_id || !config.register_numbers) {
+    config = await completeMeterIdentity(config);
+  }
   await gladys.publishDiscoveredDevices(buildDiscoveredDevices(gladys, config));
 });
 
@@ -59,7 +66,7 @@ for (const blueprint of DEVICE_BLUEPRINTS) {
 // --- Configuration updated by the user ---------------------------------------
 gladys.onConfigUpdated(async (newConfig) => {
   logger.info('onConfigUpdated -> new configuration received');
-  config = normalizeConfig(newConfig);
+  config = await completeMeterIdentity(normalizeConfig(newConfig));
   // Re-publish the devices: the device id (external_id) can change with the
   // config. publishDiscoveredDevices is idempotent (upsert by external_id).
   await gladys.publishDiscoveredDevices(buildDiscoveredDevices(gladys, config));
@@ -68,7 +75,7 @@ gladys.onConfigUpdated(async (newConfig) => {
 // --- Connection lifecycle ----------------------------------------------------
 gladys.on('connected', async () => {
   try {
-    config = normalizeConfig(await gladys.getConfig());
+    config = await completeMeterIdentity(normalizeConfig(await gladys.getConfig()));
     await gladys.publishDiscoveredDevices(buildDiscoveredDevices(gladys, config));
     // Report the application status. Missing credentials are the one thing we
     // can tell right away; a real sync success/failure is reported by the poller.

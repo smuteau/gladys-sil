@@ -1,6 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CookieJar, createSession, login, parseForm, pickContractPath } from '../src/auth.js';
+import {
+  CookieJar,
+  createSession,
+  login,
+  parseForm,
+  pickContractPath,
+  portalFeedback,
+} from '../src/auth.js';
 import { SilAuthError, SilCredentialsError } from '../src/sil.js';
 
 const BASE = 'https://www.lausanne.ch';
@@ -260,4 +267,20 @@ test('session uses the pasted cookie when no credentials are set', async () => {
   await session.fetchDaily({ ...CREDS, email: '', password: '', cookie: 'manual' }, 'a', 'b');
   assert.equal(logins.length, 0);
   assert.deepEqual(fetches, ['manual']);
+});
+
+test('a rejected login carries the portal reason, never the credentials', () => {
+  const answer = {
+    feedback: {
+      heading: 'Erreur de connexion',
+      messages: [{ field: 'password', step: 0, message: 'Vos identifiants sont incorrects.' }],
+    },
+  };
+  assert.equal(portalFeedback(answer), 'Vos identifiants sont incorrects.');
+  assert.equal(
+    portalFeedback({ feedback: { heading: 'Erreur de connexion' } }),
+    'Erreur de connexion',
+  );
+  assert.equal(portalFeedback(undefined), '');
+  assert.equal(portalFeedback({ 'redirect-to': '/x' }), '');
 });
