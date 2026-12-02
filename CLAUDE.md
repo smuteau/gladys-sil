@@ -8,7 +8,8 @@ official JavaScript template; its only runtime dependency is
 ## What it does
 
 Reads the SiL Lausanne smart meter from the "Ma consommation" portal (Cube.js
-`diamond-smart-data` backend, session-cookie auth, data at D+1), turns the daily
+`diamond-smart-data` backend, session-cookie auth obtained by an email/password
+login or pasted by the user, data at D+1), turns the daily
 per-tariff energies into cumulative indexes + cost, and publishes them to Gladys.
 
 ## Commands
@@ -27,6 +28,7 @@ npm run format           # fix in place
 index.js                          SDK wiring only (handlers registered before connect())
 src/config.js                     DEFAULT_CONFIG + normalization (mirrors the manifest)
 src/sil.js                        SiL Cube.js driver: buildLoadUrl, fetchDaily, parseDailyRows
+src/auth.js                       email/password login (F5 APM + IAM) + re-login session
 src/energy.js                     pure accumulation: per-day kWh -> cumulative indexes + cost
 src/state.js                      persistent totals + last day under /data
 src/devices/meter.js              the device, the daily sync and the actions
@@ -45,7 +47,8 @@ platformId)`; here `platformId` is the configured `meter_id`. Changing a
   (Gladys stores them NOT NULL). `test/devices.test.js` checks it against the
   SDK fake Gladys, which also validates category/type/unit.
 - **The rootfs is read-only.** Write only under `/data`. **Never log the
-  cookie, the request URL with the cookie, or any secret** (see `src/sil.js`).
+  password, the cookie, a login request body, or any secret**, and never write
+  them to `/data` (see `src/auth.js`, `src/sil.js`).
 - **Data model.** Grid import/export go to `grid-sensor` (input-index /
   output-index). HP/HC detail uses `energy-sensor/index`. Cost uses
   `currency/decimal`. The native energy dashboard must take the grid

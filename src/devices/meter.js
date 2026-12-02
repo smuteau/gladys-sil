@@ -21,7 +21,8 @@ import {
   DEVICE_FEATURE_UNITS,
   DEVICE_POLL_FREQUENCIES,
 } from '@gladysassistant/integration-sdk';
-import { fetchDaily, SilAuthError } from '../sil.js';
+import { SilAuthError, SilCredentialsError } from '../sil.js';
+import { hasCredentials, silSession } from '../auth.js';
 import { accumulate, addDays, zeroTotals } from '../energy.js';
 import { loadState, saveState, emptyState } from '../state.js';
 
@@ -124,7 +125,7 @@ export async function syncMeter(gladys, config, { fullBackfill = false } = {}) {
     return { daysImported: 0, lastDay: state.lastDay, totals: state.totals };
   }
 
-  const dailyMap = await fetchDaily(config, fromDay, endDay);
+  const dailyMap = await silSession.fetchDaily(config, fromDay, endDay);
   const startTotals = fullBackfill ? zeroTotals() : state.totals;
   const { records, lastDay, totals } = accumulate(
     dailyMap,
@@ -145,6 +146,26 @@ export async function syncMeter(gladys, config, { fullBackfill = false } = {}) {
 
   logger.info(`Imported ${records.length} day(s), up to ${lastDay}`);
   return { daysImported: records.length, lastDay, totals };
+}
+
+/** User-facing hint for a login / session error, depending on the auth mode. */
+export function authErrorMessage(err, config) {
+  if (err instanceof SilCredentialsError) {
+    return {
+      en: `Login failed: ${err.message}. Check the email and password.`,
+      fr: `Connexion refusee : ${err.message}. Verifiez l'email et le mot de passe.`,
+    };
+  }
+  if (hasCredentials(config)) {
+    return {
+      en: `Session invalid even after logging in again: ${err.message}.`,
+      fr: `Session invalide meme apres reconnexion : ${err.message}.`,
+    };
+  }
+  return {
+    en: `Session invalid: ${err.message}. Paste a fresh cookie, or enter your email and password.`,
+    fr: `Session invalide : ${err.message}. Collez un cookie frais, ou renseignez votre email et mot de passe.`,
+  };
 }
 
 const kwhFeature = (ids, key, name, category, type) => ({
@@ -228,7 +249,8 @@ export const meter = {
       const endDay = addDays(todayUtc(), -1);
       const fromDay = addDays(endDay, -2);
       try {
-        const dailyMap = await fetchDaily(config, fromDay, endDay);
+        // force: the user asked explicitly, retry even rejected credentials.
+        const dailyMap = await silSession.fetchDaily(config, fromDay, endDay, { force: true });
         const days = [...dailyMap.keys()].sort();
         const last = days[days.length - 1];
         if (!last) {
@@ -244,10 +266,7 @@ export const meter = {
         };
       } catch (err) {
         if (err instanceof SilAuthError) {
-          return {
-            en: `Session invalid: ${err.message}. Paste a fresh cookie.`,
-            fr: `Session invalide : ${err.message}. Collez un cookie frais.`,
-          };
+          return authErrorMessage(err, config);
         }
         return {
           en: `Connection failed: ${err.message}`,
@@ -265,10 +284,7 @@ export const meter = {
         };
       } catch (err) {
         if (err instanceof SilAuthError) {
-          return {
-            en: `Session invalid: ${err.message}. Paste a fresh cookie.`,
-            fr: `Session invalide : ${err.message}. Collez un cookie frais.`,
-          };
+          return authErrorMessage(err, config);
         }
         return { en: `Import failed: ${err.message}`, fr: `Echec de l'import : ${err.message}` };
       }

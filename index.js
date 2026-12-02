@@ -13,6 +13,7 @@
 
 import { GladysIntegration, logger } from '@gladysassistant/integration-sdk';
 import { normalizeConfig } from './src/config.js';
+import { hasCredentials } from './src/auth.js';
 import { DEVICE_BLUEPRINTS, buildDiscoveredDevices, createPoller } from './src/devices/index.js';
 
 const gladys = new GladysIntegration();
@@ -36,7 +37,7 @@ gladys.onPoll(async (device) => {
     }
     await gladys.setConnectionStatus(true);
   } catch (err) {
-    // A failed read (expired cookie, portal down) must not crash the poller:
+    // A failed read (rejected login, expired cookie, portal down) must not crash the poller:
     // surface it as an application status and retry at the next poll.
     logger.error(`Poll failed for ${device.external_id}: ${err.message}`);
     await gladys
@@ -69,14 +70,14 @@ gladys.on('connected', async () => {
   try {
     config = normalizeConfig(await gladys.getConfig());
     await gladys.publishDiscoveredDevices(buildDiscoveredDevices(gladys, config));
-    // Report the application status. A missing cookie is the one thing we can
-    // tell right away; a real sync success/failure is reported by the poller.
-    if (config.cookie) {
+    // Report the application status. Missing credentials are the one thing we
+    // can tell right away; a real sync success/failure is reported by the poller.
+    if (hasCredentials(config) || config.cookie) {
       await gladys.setConnectionStatus(true);
     } else {
       await gladys.setConnectionStatus(false, {
-        en: 'No session cookie configured yet.',
-        fr: 'Aucun cookie de session configure pour le moment.',
+        en: 'No email/password configured yet.',
+        fr: 'Aucun email / mot de passe configure pour le moment.',
       });
     }
   } catch (err) {

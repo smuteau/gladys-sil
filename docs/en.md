@@ -15,10 +15,13 @@ cost** in CHF.
 
 ## Configuration
 
-1. **Session cookie.** Log in to the portal and open a period in "Ma
-   consommation". Open the browser developer tools (F12) → **Network** tab →
-   find a `diamond-smart-data` request → right-click → **Copy** → the `Cookie:`
-   request header. Paste it into the **Session cookie** field.
+1. **Account.** Enter the **email** and **password** of your lausanne.ch
+   account. The integration logs in by itself, and logs in again when the
+   portal session expires. If your account holds several SiL contracts, also
+   enter the **contract reference** of the one with the meter (shown in the
+   contract selector at the top of the portal); otherwise leave it empty.
+   The password is only sent to `www.lausanne.ch`, never logged, and kept in
+   the Gladys configuration only.
 2. **Tariff.** Enter the all-in price of one kWh for **peak hours** and
    **off-peak hours** (from your SiL bill: energy + grid + taxes), and
    optionally the feed-in **buy-back price**.
@@ -47,8 +50,22 @@ also add HP and HC as consumption sources, or the total is counted twice.
 For **hourly / daily / weekly / monthly** charts, add a "chart" widget on the
 feature you want with the period you want.
 
-## Cookie expired?
+## Login problems
 
-The session cookie expires after a few days. When the integration reports an
-"invalid / expired session", paste a fresh cookie (step 1). Already-imported
-history is kept; the sync resumes where it stopped.
+- **"Login failed, check the email and password":** the portal refused the
+  credentials. The integration stops trying until you change them (so the
+  hourly sync cannot lock your account); **Test the SiL connection** retries
+  on demand.
+- **"Unexpected login step":** the portal probably asks you to accept new
+  terms of use. Log in once in a browser, accept them, then test again.
+
+Already-imported history is kept; the sync resumes where it stopped.
+
+### Without storing your password
+
+You can leave the email and password empty and paste a **session cookie**
+instead: log in to the portal, open a period in "Ma consommation", open the
+developer tools (F12) → **Network** → a `diamond-smart-data` request →
+right-click → **Copy** → the `Cookie:` request header. This cookie expires
+after a few days and must then be pasted again. It is ignored when an email
+and password are set.

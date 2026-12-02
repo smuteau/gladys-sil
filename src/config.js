@@ -6,12 +6,16 @@
 // `gladys.onConfigUpdated()`. This module only provides defaults and normalizes
 // the received object so the rest of the code never deals with `undefined`.
 //
-// The `cookie` value is a secret: it is NEVER logged (see src/sil.js).
+// `password` and `cookie` are secrets: they are NEVER logged nor written to
+// disk (see src/auth.js and src/sil.js).
 // -----------------------------------------------------------------------------
 
 // Defaults MUST stay consistent with the `default` values of the manifest
 // `config_schema` (checked by test/config.test.js).
 export const DEFAULT_CONFIG = {
+  email: '',
+  password: '',
+  contract_ref: '',
   cookie: '',
   meter_id: '',
   register_numbers: '',
@@ -45,6 +49,10 @@ export function normalizeConfig(raw = {}) {
   return {
     ...DEFAULT_CONFIG,
     ...raw,
+    email: String(raw.email ?? DEFAULT_CONFIG.email).trim(),
+    // Not trimmed: leading/trailing spaces may be part of a password.
+    password: String(raw.password ?? DEFAULT_CONFIG.password),
+    contract_ref: String(raw.contract_ref ?? DEFAULT_CONFIG.contract_ref).trim(),
     cookie: String(raw.cookie ?? DEFAULT_CONFIG.cookie).trim(),
     meter_id: String(raw.meter_id ?? DEFAULT_CONFIG.meter_id).trim(),
     register_numbers: String(raw.register_numbers ?? DEFAULT_CONFIG.register_numbers).trim(),

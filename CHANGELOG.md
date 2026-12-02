@@ -14,3 +14,7 @@ All notable changes to this project are documented here. The format is based on
   cumulative accumulation and persistent state under `/data`.
 - "Test the SiL connection" and "Import the full history (backfill)" actions.
 - Bilingual (English/French) manifest and user documentation.
+- Email + password login: the integration logs in to the portal by itself and
+  logs in again when the session expires; optional contract reference for
+  accounts holding several SiL contracts. The pasted session cookie remains as
+  an optional fallback.

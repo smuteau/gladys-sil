@@ -18,8 +18,8 @@
       "type": "section",
       "label": { "en": "SiL Lausanne account", "fr": "Compte SiL Lausanne" },
       "description": {
-        "en": "This integration reads your consumption from the SiL \"Ma consommation\" portal (data available at D+1). Paste the browser Cookie of an authenticated session, and fill in your tariff to compute the cost.",
-        "fr": "Cette intégration lit votre consommation depuis le portail SiL « Ma consommation » (données disponibles à J+1). Collez le Cookie d'une session authentifiée du navigateur, et renseignez votre tarif pour calculer le coût."
+        "en": "This integration reads your consumption from the SiL \"Ma consommation\" portal (data available at D+1). Enter the email and password of your lausanne.ch account: the integration logs in by itself and again when the session expires. Then fill in your tariff to compute the cost.",
+        "fr": "Cette intégration lit votre consommation depuis le portail SiL « Ma consommation » (données disponibles à J+1). Renseignez l'email et le mot de passe de votre compte lausanne.ch : l'intégration se connecte seule, et à nouveau quand la session expire. Renseignez ensuite votre tarif pour calculer le coût."
       },
       "links": [
         {
@@ -32,18 +32,52 @@
       ]
     },
     {
+      "key": "email",
+      "type": "text",
+      "label": { "en": "Account email", "fr": "Email du compte" },
+      "description": {
+        "en": "The email you use to log in to your lausanne.ch account.",
+        "fr": "L'email avec lequel vous vous connectez à votre compte lausanne.ch."
+      },
+      "placeholder": { "en": "you@example.com", "fr": "vous@exemple.ch" },
+      "required": false,
+      "default": ""
+    },
+    {
+      "key": "password",
+      "type": "secret",
+      "label": { "en": "Account password", "fr": "Mot de passe du compte" },
+      "description": {
+        "en": "Your lausanne.ch password. It is only sent to www.lausanne.ch to log in, and never logged.",
+        "fr": "Votre mot de passe lausanne.ch. Il n'est envoyé qu'à www.lausanne.ch pour se connecter, et n'est jamais journalisé."
+      },
+      "required": false
+    },
+    {
+      "key": "contract_ref",
+      "type": "text",
+      "label": { "en": "Contract reference (optional)", "fr": "Référence du contrat (optionnel)" },
+      "description": {
+        "en": "If your account holds several SiL contracts, the reference of the one with this meter (shown in the contract selector at the top of the portal). Leave empty to use your default contract.",
+        "fr": "Si votre compte regroupe plusieurs contrats SiL, la référence de celui qui porte ce compteur (visible dans le sélecteur de contrat en haut du portail). Laissez vide pour utiliser votre contrat par défaut."
+      },
+      "placeholder": { "en": "e.g. 123456", "fr": "ex. 123456" },
+      "required": false,
+      "default": ""
+    },
+    {
       "key": "cookie",
       "type": "text",
-      "label": { "en": "Session cookie", "fr": "Cookie de session" },
+      "label": { "en": "Session cookie (optional)", "fr": "Cookie de session (optionnel)" },
       "description": {
-        "en": "The full Cookie header of an authenticated session (DevTools -> Network -> a diamond-smart-data request -> Copy -> request headers). It expires after a few days: refresh it when the integration reports an expired session.",
-        "fr": "L'en-tête Cookie complet d'une session authentifiée (DevTools -> Réseau -> une requête diamond-smart-data -> Copier -> en-têtes de requête). Il expire après quelques jours : réactualisez-le quand l'intégration signale une session expirée."
+        "en": "Only if you do not want to store your password: the full Cookie header of an authenticated session (DevTools -> Network -> a diamond-smart-data request -> Copy -> request headers). It expires after a few days. Ignored when an email and password are set.",
+        "fr": "Seulement si vous ne voulez pas enregistrer votre mot de passe : l'en-tête Cookie complet d'une session authentifiée (DevTools -> Réseau -> une requête diamond-smart-data -> Copier -> en-têtes de requête). Il expire après quelques jours. Ignoré si un email et un mot de passe sont renseignés."
       },
       "placeholder": {
         "en": "cc_cookie=...; MRHSession=...; SESSIONID=...",
         "fr": "cc_cookie=...; MRHSession=...; SESSIONID=..."
       },
-      "required": true
+      "required": false
     },
     {
       "key": "meter_id",

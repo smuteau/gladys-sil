@@ -17,12 +17,13 @@ injection solaire (refoulement) et **coût cumulé** en CHF.
 
 ## Configuration
 
-1. **Cookie de session.** Connectez-vous au portail, ouvrez une période dans
-   « Ma consommation ». Ouvrez les outils de développement du navigateur
-   (F12) → onglet **Réseau** → repérez une requête `diamond-smart-data` →
-   clic droit → **Copier** → _Copier la valeur de l'en-tête Cookie_ (ou copiez
-   l'en-tête `Cookie:` de la requête). Collez-le dans le champ **Cookie de
-   session**.
+1. **Compte.** Renseignez l'**email** et le **mot de passe** de votre compte
+   lausanne.ch. L'intégration se connecte seule, et se reconnecte quand la
+   session du portail expire. Si votre compte regroupe plusieurs contrats SiL,
+   renseignez aussi la **référence du contrat** qui porte le compteur
+   (visible dans le sélecteur de contrat en haut du portail) ; sinon
+   laissez-la vide. Le mot de passe n'est envoyé qu'à `www.lausanne.ch`, n'est
+   jamais journalisé, et reste uniquement dans la configuration Gladys.
 2. **Tarifs.** Renseignez le prix tout compris du kWh en **heures pleines** et
    en **heures creuses** (depuis votre facture SiL : énergie + acheminement +
    taxes), et éventuellement le **prix de rachat** de l'injection.
@@ -52,8 +53,24 @@ sources de consommation, sinon le total serait compté deux fois.
 Pour des graphiques **par heure / jour / semaine / mois**, ajoutez un widget
 « graphique » sur la feature voulue avec la période souhaitée.
 
-## Le cookie a expiré ?
+## Problèmes de connexion
 
-Le cookie de session expire après quelques jours. Quand l'intégration affiche
-« session invalide / expirée », recollez un cookie frais (étape 1). L'historique
-déjà importé est conservé ; la synchronisation reprend où elle s'était arrêtée.
+- **« Connexion refusée, vérifiez l'email et le mot de passe » :** le portail
+  a refusé les identifiants. L'intégration arrête d'essayer jusqu'à ce que
+  vous les modifiiez (la synchronisation horaire ne peut donc pas bloquer
+  votre compte) ; **Tester la connexion SiL** réessaie à la demande.
+- **« Unexpected login step » :** le portail vous demande sans doute
+  d'accepter de nouvelles conditions d'utilisation. Connectez-vous une fois
+  dans un navigateur, acceptez-les, puis testez à nouveau.
+
+L'historique déjà importé est conservé ; la synchronisation reprend où elle
+s'était arrêtée.
+
+### Sans enregistrer votre mot de passe
+
+Vous pouvez laisser l'email et le mot de passe vides et coller un **cookie de
+session** à la place : connectez-vous au portail, ouvrez une période dans
+« Ma consommation », ouvrez les outils de développement (F12) → **Réseau** →
+une requête `diamond-smart-data` → clic droit → **Copier** → l'en-tête
+`Cookie:` de la requête. Ce cookie expire après quelques jours et doit alors
+être recollé. Il est ignoré si un email et un mot de passe sont renseignés.

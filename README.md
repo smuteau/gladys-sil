@@ -30,6 +30,8 @@ npm run format:check
 
 - `src/sil.js` — talks to the SiL Cube.js `load` endpoint (session-cookie auth),
   parses the daily per-tariff energies.
+- `src/auth.js` — email/password login through the F5 APM + IAM flow, and the
+  in-memory session that logs in again when the portal session expires.
 - `src/energy.js` — pure accumulation: per-day kWh → monotonic indexes + cost,
   stopping at the first missing day so no energy is skipped.
 - `src/state.js` — persists the running totals and last processed day in
@@ -41,8 +43,8 @@ npm run format:check
 ## Known limitations
 
 - **Not real-time.** Portal data is consolidated at D+1.
-- **Session cookie.** Authentication uses a browser session cookie pasted in the
-  config; it expires after a few days and must be refreshed. Automating the full
-  SiL/IAM login is a possible future improvement.
+- **Replayed login.** The email/password login replays the portal's browser
+  flow (no public API): a change on the portal side can break it. A pasted
+  session cookie remains available as a fallback.
 - **Solar self-consumption is invisible** — the meter only measures grid import
   and grid export, by design.

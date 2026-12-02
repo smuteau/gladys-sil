@@ -3,7 +3,8 @@
 //
 // The portal renders its chart from a Cube.js backend:
 //   GET https://www.lausanne.ch/eb2sil-ui/diamond-smart-data/load?query=...&queryType=multi
-// authenticated by the browser SESSION COOKIE (F5 APM + app session). There is
+// authenticated by the SESSION COOKIE (F5 APM + app session), obtained by an
+// email/password login (src/auth.js) or pasted from a browser. There is
 // no public API and no local meter access: the smart meter sends its readings
 // to SiL, exposed only here, consolidated at D+1.
 //
@@ -19,10 +20,11 @@ import { parseRegisters } from './config.js';
 
 const logger = createLogger({ name: 'sil' });
 
-const SIL_LOAD_URL = 'https://www.lausanne.ch/eb2sil-ui/diamond-smart-data/load';
+export const SIL_BASE = 'https://www.lausanne.ch';
+const SIL_LOAD_URL = `${SIL_BASE}/eb2sil-ui/diamond-smart-data/load`;
 const SIL_REFERER =
   'https://www.lausanne.ch/vie-pratique/energies-et-eau/services-industriels/particuliers/mon-compte/Ma-consommation/-my-ma-consommation.html';
-const USER_AGENT =
+export const USER_AGENT =
   'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36';
 
 // Every tariff bucket the portal may return, requested in one query. The meter
@@ -49,12 +51,23 @@ const TYPEHOUR_BUCKET = {
 /**
  * Error thrown when the portal answers but the session is not valid anymore
  * (expired cookie): the caller surfaces it as a connection status instead of a
- * crash, and asks the user to refresh the cookie.
+ * crash; with an email/password, the session logs in again (src/auth.js).
  */
 export class SilAuthError extends Error {
   constructor(message) {
     super(message);
     this.name = 'SilAuthError';
+  }
+}
+
+/**
+ * The portal rejected the email/password itself: retrying would only risk
+ * locking the account, so it is not retried until the credentials change.
+ */
+export class SilCredentialsError extends SilAuthError {
+  constructor(message) {
+    super(message);
+    this.name = 'SilCredentialsError';
   }
 }
 
@@ -134,7 +147,7 @@ export function parseDailyRows(rows) {
  */
 export async function fetchDaily(config, startDate, endDate) {
   if (!config.cookie) {
-    throw new SilAuthError('No session cookie configured');
+    throw new SilAuthError('No email/password or session cookie configured');
   }
   const registers = parseRegisters(config.register_numbers);
   if (registers.length === 0) {
@@ -166,10 +179,10 @@ export async function fetchDaily(config, startDate, endDate) {
 
   // 3xx (redirect to login) or 401/403 => session expired.
   if (response.status >= 300 && response.status < 400) {
-    throw new SilAuthError('Session expired (redirected to login) - refresh the cookie');
+    throw new SilAuthError('Session expired (redirected to login)');
   }
   if (response.status === 401 || response.status === 403) {
-    throw new SilAuthError(`Session rejected (HTTP ${response.status}) - refresh the cookie`);
+    throw new SilAuthError(`Session rejected (HTTP ${response.status})`);
   }
   if (!response.ok) {
     throw new Error(`SiL HTTP ${response.status}`);
@@ -181,7 +194,7 @@ export async function fetchDaily(config, startDate, endDate) {
     body = JSON.parse(text);
   } catch {
     // A valid session returns JSON; HTML here means the login page was served.
-    throw new SilAuthError('Session expired (non-JSON response) - refresh the cookie');
+    throw new SilAuthError('Session expired (non-JSON response)');
   }
 
   const rows = body?.results?.[0]?.data;
