@@ -5,6 +5,8 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+## [0.0.1] - 2026-12-03
+
 ### Added
 
 - First version of the SiL Lausanne external integration: one "Compteur SiL
@@ -23,3 +25,6 @@ All notable changes to this project are documented here. The format is based on
 - "Test the SiL connection" (newest day over the last 30 days) and "Import the
   full history" actions; a long import goes on in the background.
 - Bilingual (English/French) manifest and user documentation.
+
+[Unreleased]: https://github.com/sylvainpelissier/gladys-sil/compare/v0.0.1...HEAD
+[0.0.1]: https://github.com/sylvainpelissier/gladys-sil/releases/tag/v0.0.1
