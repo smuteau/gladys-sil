@@ -5,6 +5,8 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-04
+
 ## [0.0.1] - 2026-12-03
 
 ### Added
@@ -26,5 +28,6 @@ All notable changes to this project are documented here. The format is based on
   full history" actions; a long import goes on in the background.
 - Bilingual (English/French) manifest and user documentation.
 
-[Unreleased]: https://github.com/sylvainpelissier/gladys-sil/compare/v0.0.1...HEAD
+[Unreleased]: https://github.com/sylvainpelissier/gladys-sil/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/sylvainpelissier/gladys-sil/compare/v0.0.1...v0.1.0
 [0.0.1]: https://github.com/sylvainpelissier/gladys-sil/releases/tag/v0.0.1
